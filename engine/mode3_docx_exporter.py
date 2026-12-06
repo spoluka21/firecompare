@@ -1,191 +1,227 @@
 """
-MODE 3 — DOCX EXPORTER (через python-docx)
+MODE 3 — DOCX EXPORTER
 
-Експортує Mode3Memo у формат DOCX без зовнішніх залежностей.
-Замість Node.js docx-js використовуємо python-docx — це робить
-розгортання на Streamlit Cloud простим (тільки pip-залежності).
+Експортує Mode3Memo у формат DOCX через Node.js docx-js.
+
+Архітектура:
+1. Python формує JSON з даними меморандуму
+2. Зберігає у тимчасовий файл
+3. Викликає Node.js скрипт, який читає JSON і генерує DOCX через docx-js
 """
+import json
+import subprocess
+import tempfile
 from pathlib import Path
 
-from docx import Document
-from docx.enum.table import WD_ALIGN_VERTICAL
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml.ns import qn
-from docx.oxml import OxmlElement
-from docx.shared import Cm, Pt, RGBColor
-
-from engine.mode3_memo import Mode3Memo, MemoSection
+from engine.mode3_memo import Mode3Memo
 
 
-# ═══════════════════════════════════════════════════════════════════
-# КОЛЬОРОВА СХЕМА (відповідає Cofem-стилю UI)
-# ═══════════════════════════════════════════════════════════════════
-COLOR_HEADER_BLUE = RGBColor(0x2E, 0x75, 0xB6)
-COLOR_SECTION_BLUE = RGBColor(0x1F, 0x4E, 0x79)
-COLOR_TABLE_HEADER_BG = "D5E8F0"  # світло-блакитний для заголовків таблиць
-COLOR_TEXT_BODY = RGBColor(0x33, 0x33, 0x33)
+# JavaScript-скрипт, що приймає JSON і генерує DOCX
+DOCX_GENERATOR_JS = r"""
+const fs = require('fs');
+const path = require('path');
+const {
+    Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+    HeadingLevel, AlignmentType, BorderStyle, WidthType, ShadingType,
+    LevelFormat, PageOrientation,
+} = require('docx');
 
+const memoJsonPath = process.argv[2];
+const outputDocxPath = process.argv[3];
 
-# ═══════════════════════════════════════════════════════════════════
-# ДОПОМІЖНІ ФУНКЦІЇ
-# ═══════════════════════════════════════════════════════════════════
+const memo = JSON.parse(fs.readFileSync(memoJsonPath, 'utf-8'));
 
+// ── Стилі ──
+const documentStyles = {
+    default: {
+        document: { run: { font: "Arial", size: 22 } }  // 11pt
+    },
+    paragraphStyles: [
+        { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,
+          run: { size: 32, bold: true, font: "Arial", color: "2E75B6" },
+          paragraph: { spacing: { before: 240, after: 120 }, outlineLevel: 0 } },
+        { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true,
+          run: { size: 26, bold: true, font: "Arial", color: "1F4E79" },
+          paragraph: { spacing: { before: 200, after: 100 }, outlineLevel: 1 } },
+    ]
+};
 
-def _set_cell_shading(cell, fill_hex: str):
-    """Заливка комірки таблиці кольором"""
-    tc_pr = cell._tc.get_or_add_tcPr()
-    shd = OxmlElement('w:shd')
-    shd.set(qn('w:val'), 'clear')
-    shd.set(qn('w:color'), 'auto')
-    shd.set(qn('w:fill'), fill_hex)
-    tc_pr.append(shd)
+const numbering = {
+    config: [
+        { reference: "bullets",
+          levels: [{ level: 0, format: LevelFormat.BULLET, text: "•",
+            alignment: AlignmentType.LEFT,
+            style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }
+    ]
+};
 
+// ── Допоміжні функції ──
+function makePara(text, opts = {}) {
+    return new Paragraph({
+        children: [new TextRun({ text: text, ...opts })],
+        spacing: { after: 120 },
+        ...opts.alignment ? { alignment: opts.alignment } : {},
+    });
+}
 
-def _add_heading(doc: Document, text: str, level: int = 1):
-    """Додає заголовок з потрібним стилем"""
-    heading = doc.add_heading(text, level=level)
+function makeBullet(text) {
+    return new Paragraph({
+        numbering: { reference: "bullets", level: 0 },
+        children: [new TextRun({ text: text })],
+    });
+}
+
+function makeTable(rows) {
+    if (!rows || rows.length === 0) return null;
+    const colCount = rows[0].length;
+    const tableWidth = 9360;
+    const colWidth = Math.floor(tableWidth / colCount);
+    const columnWidths = Array(colCount).fill(colWidth);
     
-    # Налаштовуємо колір і шрифт
-    for run in heading.runs:
-        run.font.name = "Arial"
-        if level == 1:
-            run.font.size = Pt(16)
-            run.font.color.rgb = COLOR_HEADER_BLUE
-        elif level == 2:
-            run.font.size = Pt(13)
-            run.font.color.rgb = COLOR_SECTION_BLUE
+    const border = { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" };
+    const borders = { top: border, bottom: border, left: border, right: border };
     
-    return heading
-
-
-def _add_paragraph(doc: Document, text: str, italic: bool = False, alignment=None):
-    """Додає звичайний параграф"""
-    para = doc.add_paragraph()
-    if alignment:
-        para.alignment = alignment
-    run = para.add_run(text)
-    run.font.name = "Arial"
-    run.font.size = Pt(11)
-    run.font.color.rgb = COLOR_TEXT_BODY
-    if italic:
-        run.italic = True
-    return para
-
-
-def _add_bullet(doc: Document, text: str):
-    """Додає буллет-список"""
-    para = doc.add_paragraph(text, style='List Bullet')
-    for run in para.runs:
-        run.font.name = "Arial"
-        run.font.size = Pt(11)
-    return para
-
-
-def _add_table(doc: Document, table_data: list[list[str]]):
-    """Додає таблицю з даних. Перший рядок — заголовок."""
-    if not table_data or len(table_data) == 0:
-        return None
+    const tableRows = rows.map((row, rowIdx) => {
+        const isHeader = rowIdx === 0;
+        return new TableRow({
+            children: row.map(cellText => {
+                return new TableCell({
+                    borders,
+                    width: { size: colWidth, type: WidthType.DXA },
+                    shading: isHeader 
+                        ? { fill: "D5E8F0", type: ShadingType.CLEAR }
+                        : undefined,
+                    margins: { top: 80, bottom: 80, left: 120, right: 120 },
+                    children: [
+                        new Paragraph({
+                            children: [new TextRun({
+                                text: String(cellText),
+                                bold: isHeader,
+                                size: 20,
+                            })]
+                        })
+                    ]
+                });
+            })
+        });
+    });
     
-    rows_count = len(table_data)
-    cols_count = len(table_data[0])
-    
-    table = doc.add_table(rows=rows_count, cols=cols_count)
-    table.style = 'Light Grid Accent 1'
-    
-    for row_idx, row_data in enumerate(table_data):
-        is_header = row_idx == 0
-        for col_idx, cell_text in enumerate(row_data):
-            cell = table.cell(row_idx, col_idx)
-            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-            
-            # Заливка для заголовка
-            if is_header:
-                _set_cell_shading(cell, COLOR_TABLE_HEADER_BG)
-            
-            # Текст
-            cell_para = cell.paragraphs[0]
-            cell_para.clear()
-            run = cell_para.add_run(str(cell_text))
-            run.font.name = "Arial"
-            run.font.size = Pt(10)
-            if is_header:
-                run.bold = True
-                run.font.color.rgb = COLOR_SECTION_BLUE
-    
-    return table
+    return new Table({
+        width: { size: tableWidth, type: WidthType.DXA },
+        columnWidths,
+        rows: tableRows,
+    });
+}
 
-
-def _render_section(doc: Document, section: MemoSection):
-    """Малює один розділ меморандуму"""
-    _add_heading(doc, section.title, level=2)
+function renderSection(section) {
+    const children = [];
+    children.push(new Paragraph({
+        heading: HeadingLevel.HEADING_2,
+        children: [new TextRun({ text: section.title })],
+    }));
     
-    # Текст параграфів
-    for para_text in section.content:
-        _add_paragraph(doc, para_text)
+    for (const para of (section.content || [])) {
+        children.push(makePara(para));
+    }
     
-    # Таблиця
-    if section.table_data:
-        _add_table(doc, section.table_data)
-        # відступ після таблиці
-        doc.add_paragraph()
+    if (section.table_data && section.table_data.length > 0) {
+        const tbl = makeTable(section.table_data);
+        if (tbl) {
+            children.push(tbl);
+            children.push(makePara("", { size: 8 }));  // spacing
+        }
+    }
     
-    # Буллети
-    for bullet in section.bullet_points:
-        if bullet == "---":
-            doc.add_paragraph()  # роздільник
-            continue
-        _add_bullet(doc, bullet)
+    for (const bullet of (section.bullet_points || [])) {
+        children.push(makeBullet(bullet));
+    }
+    
+    return children;
+}
 
+// ── Будуємо документ ──
+const docChildren = [];
 
-# ═══════════════════════════════════════════════════════════════════
-# ГОЛОВНА ФУНКЦІЯ
-# ═══════════════════════════════════════════════════════════════════
+// Титул
+docChildren.push(new Paragraph({
+    heading: HeadingLevel.HEADING_1,
+    alignment: AlignmentType.CENTER,
+    children: [new TextRun({ text: memo.title })],
+}));
+
+docChildren.push(new Paragraph({
+    alignment: AlignmentType.CENTER,
+    spacing: { after: 360 },
+    children: [new TextRun({ text: memo.subtitle, italics: true, size: 20 })],
+}));
+
+// Розділи
+const sections = [
+    memo.section_1_profile,
+    memo.section_2_compliance,
+    memo.section_3_technical,
+    memo.section_4_economics,
+    memo.section_5_position,
+    memo.section_6_strengths_weaknesses,
+    memo.section_7_summary,
+];
+
+for (const sec of sections) {
+    docChildren.push(...renderSection(sec));
+}
+
+// ── Зберегти ──
+const doc = new Document({
+    styles: documentStyles,
+    numbering: numbering,
+    sections: [{
+        properties: {
+            page: {
+                size: { width: 12240, height: 15840 },
+                margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 },
+            }
+        },
+        children: docChildren,
+    }]
+});
+
+Packer.toBuffer(doc).then(buffer => {
+    fs.writeFileSync(outputDocxPath, buffer);
+    console.log("DOCX created: " + outputDocxPath);
+}).catch(err => {
+    console.error("Error: " + err.message);
+    process.exit(1);
+});
+"""
 
 
 def export_memo_to_docx(memo: Mode3Memo, output_path: str) -> str:
     """
-    Експортує меморандум у DOCX через python-docx.
-    
+    Експортує меморандум у DOCX.
     Повертає шлях до створеного файлу.
     """
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
     
-    doc = Document()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        # 1. Зберігаємо JSON
+        json_path = Path(tmpdir) / "memo.json"
+        json_path.write_text(memo.model_dump_json(indent=2), encoding="utf-8")
+        
+        # 2. Зберігаємо JS скрипт
+        js_path = Path(tmpdir) / "generate.js"
+        js_path.write_text(DOCX_GENERATOR_JS, encoding="utf-8")
+        
+        # 3. Запускаємо
+        result = subprocess.run(
+            ["node", str(js_path), str(json_path), str(output)],
+            capture_output=True,
+            text=True,
+        )
+        
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"DOCX generation failed:\nstdout: {result.stdout}\nstderr: {result.stderr}"
+            )
     
-    # Налаштовуємо поля сторінки (1 inch = 2.54 cm)
-    for section in doc.sections:
-        section.top_margin = Cm(2.54)
-        section.bottom_margin = Cm(2.54)
-        section.left_margin = Cm(2.54)
-        section.right_margin = Cm(2.54)
-    
-    # ── Титул ──
-    title_para = doc.add_paragraph()
-    title_para.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    title_run = title_para.add_run(memo.title)
-    title_run.font.name = "Arial"
-    title_run.font.size = Pt(18)
-    title_run.bold = True
-    title_run.font.color.rgb = COLOR_HEADER_BLUE
-    
-    # Підзаголовок
-    _add_paragraph(doc, memo.subtitle, italic=True, alignment=WD_ALIGN_PARAGRAPH.CENTER)
-    doc.add_paragraph()  # відступ після титулу
-    
-    # ── Розділи ──
-    for section in [
-        memo.section_1_profile,
-        memo.section_2_compliance,
-        memo.section_3_technical,
-        memo.section_4_economics,
-        memo.section_5_position,
-        memo.section_6_strengths_weaknesses,
-        memo.section_7_summary,
-    ]:
-        _render_section(doc, section)
-        doc.add_paragraph()  # відступ між розділами
-    
-    # ── Зберегти ──
-    doc.save(str(output))
     return str(output)
