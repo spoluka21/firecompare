@@ -119,18 +119,26 @@ L10N = {
         "discount_formula": "−{pct}% від розрахункової",
         "price_final": "ЦІНА, ЗАПРОПОНОВАНА КЛІЄНТУ",
         "minus": "розрахункова − знижка",
-        "own_plus_sub": "власні + підряд",
+        "own_plus_sub": "= власні роботи",
         # Section 7
         "month_total": "Вартість ТО на місяць",
         "year_total": "Вартість ТО на рік",
         "uah": "грн",
         # Section 8 notes
         "notes": [
-            ("Структура націнки",
-             "Націнка {markup_pct}% (markup) застосована лише до власних витрат. "
-             "Підрядна послуга пультового спостереження передається замовнику за "
-             "фактичною вартістю без націнки. Це забезпечує прозорість і "
-             "конкурентоспроможність ціни."),
+            ("Методика базового часу",
+             "Базовий час планового ТО складається з ТО приймально-контрольних приладів "
+             "і ТО автоматичної пожежної сигналізації. Кількість умовних ППКП приймається "
+             "1 на кожні повні або неповні 1000 м² захищуваної площі, ТО одного ППКП — "
+             "0,5 год. ТО АПС — 1,5 год для перших 1000 м² і 1,0 год на кожні наступні "
+             "повні або неповні 1000 м². Мінімальний базовий час — 2,0 год (1 ППКП і АПС "
+             "до 1000 м²). Додаткові частини СПЗ (пультове спостереження, пожежогасіння, "
+             "димовидалення, керування клапанами, інженерні системи) враховуються "
+             "коефіцієнтом складності, на який множиться базовий час."),
+            ("Структура ціни",
+             "Ціна формується лише з власних робіт виконавця: оплата праці з податками, "
+             "транспорт, запчастини та адміністративні витрати, до суми яких застосовано "
+             "націнку {markup_pct}%. Послуги сторонніх організацій у ціну не включено."),
             ("Орієнтовний характер показників",
              "Кількість хибних спрацювань та пошкоджень — це прогнозні значення на "
              "основі типової статистики для об'єктів аналогічного розміру та складу. "
@@ -143,7 +151,7 @@ L10N = {
             ("Періодичність ТО",
              "Згідно з ДСТУ-Н CEN/TS 54-14:2021 технічне обслуговування виконується "
              "щомісячно з повним регламентним обслуговуванням щоквартально. У "
-             "розрахунку враховано планові візити на місяць."),
+             "розрахунку враховано 1 плановий візит на місяць."),
         ],
         # Generated
         "generated": "Згенеровано: FireCompare v{ver} | {date}",
@@ -230,17 +238,26 @@ L10N = {
         "discount_formula": "−{pct}% of calculated",
         "price_final": "PRICE OFFERED TO CLIENT",
         "minus": "calculated − discount",
-        "own_plus_sub": "own + subcontract",
+        "own_plus_sub": "= own works",
         # Section 7
         "month_total": "Monthly maintenance cost",
         "year_total": "Annual maintenance cost",
         "uah": "UAH",
         # Section 8 notes
         "notes": [
-            ("Markup structure",
-             "The {markup_pct}% markup is applied only to own costs. The subcontracted "
-             "monitoring service is passed through to the client at the actual cost "
-             "without markup. This ensures transparency and competitive pricing."),
+            ("Base time method",
+             "The base planned maintenance time consists of control panel servicing and "
+             "fire detection servicing. One notional control panel is assumed per each "
+             "full or partial 1000 m² of protected area, 0.5 h per panel. Fire detection: "
+             "1.5 h for the first 1000 m² plus 1.0 h for each further full or partial "
+             "1000 m². Minimum base time is 2.0 h (1 panel and detection up to 1000 m²). "
+             "Additional subsystems (monitoring, extinguishing, smoke ventilation, valves, "
+             "engineering systems) are accounted for by the complexity coefficient that "
+             "multiplies the base time."),
+            ("Price structure",
+             "The price consists only of the executor's own works: labour with taxes, "
+             "transport, spare parts and administrative costs, with a {markup_pct}% markup "
+             "applied to their sum. Third-party services are not included."),
             ("Indicative nature of figures",
              "The number of false alarms and damages are projected values based on "
              "typical statistics for objects of similar size and composition. After "
@@ -251,7 +268,7 @@ L10N = {
              "(charged additionally per current legislation)."),
             ("Maintenance frequency",
              "Per DSTU-N CEN/TS 54-14:2021, maintenance is performed monthly with full "
-             "scheduled servicing quarterly. The calculation includes planned visits "
+             "scheduled servicing quarterly. The calculation includes 1 planned visit "
              "per month."),
         ],
         # Generated
