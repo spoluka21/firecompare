@@ -223,14 +223,15 @@ def display_name(mfr_id: str, fallback: str = "") -> str:
 # та дублювання навігації вгорі/внизу сторінки)
 # ═══════════════════════════════════════════════════════════════════
 
-# Порядок вкладок: AI перший, далі Mode 1-4
-_TAB_ORDER = ["ai", "mode1", "mode2", "mode3", "mode4"]
+# Порядок вкладок: AI перший, далі Mode 1-5
+_TAB_ORDER = ["ai", "mode1", "mode2", "mode3", "mode4", "mode5"]
 _TAB_LABELS = {
     "ai": t("tab5_label"),
     "mode1": t("tab1_label"),
     "mode2": t("tab2_label"),
     "mode3": t("tab3_label"),
     "mode4": t("tab4_label"),
+    "mode5": t("tab_batch_label"),
 }
 
 if "active_tab" not in st.session_state:
@@ -294,6 +295,13 @@ if _active == "ai":
 if _active == "mode4" and not _has_result:
     from ui.maintenance_ui import render_mode4_tab
     render_mode4_tab(result=None, state=state, catalog=CATALOG, display_name_func=display_name)
+    _render_bottom_nav()
+    st.stop()
+
+# Mode 5 — пакетний розрахунок ТО по базі об'єктів (не потребує розрахунку Mode 1)
+if _active == "mode5":
+    from ui.batch_ui import render_mode5_tab
+    render_mode5_tab()
     _render_bottom_nav()
     st.stop()
 

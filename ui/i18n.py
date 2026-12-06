@@ -279,6 +279,48 @@ TRANSLATIONS = {
     
     # ── Maintenance tab ──
     "tab4_label": {"ua": "🔧 Mode 4: ТО (калькулятор)", "en": "🔧 Mode 4: Maintenance"},
+    "tab_batch_label": {"ua": "📋 Mode 5: ТО (база об'єктів)", "en": "📋 Mode 5: Maintenance (batch)"},
+    # ── Mode 5: пакетний розрахунок ТО ──
+    "batch_header": {"ua": "📋 Розрахунок вартості ТО для бази об'єктів", "en": "📋 Maintenance cost for an object database"},
+    "batch_caption": {
+        "ua": "Кожен об'єкт рахується за тією ж моделлю, що й Mode 4. Зміни в базовій моделі ТО "
+              "автоматично змінюють результати по всій базі.",
+        "en": "Each object is calculated with the same model as Mode 4. Any change to the base "
+              "maintenance model automatically updates the whole database.",
+    },
+    "batch_step1": {"ua": "1. Завантажте шаблон і заповніть його своїми об'єктами", "en": "1. Download the template and fill in your objects"},
+    "batch_template_btn": {"ua": "⬇️ Шаблон Excel", "en": "⬇️ Excel template"},
+    "batch_step2": {"ua": "2. Завантажте заповнений файл", "en": "2. Upload the filled file"},
+    "batch_upload_label": {"ua": "Файл бази об'єктів (xlsx або csv)", "en": "Object database file (xlsx or csv)"},
+    "batch_wait_file": {"ua": "Після завантаження файлу тут з'явиться таблиця розрахунку по кожному об'єкту.",
+                        "en": "Once a file is uploaded, the per-object calculation table will appear here."},
+    "batch_read_error": {"ua": "Не вдалося прочитати файл", "en": "Could not read the file"},
+    "batch_empty": {"ua": "У файлі немає жодного об'єкта.", "en": "The file contains no objects."},
+    "batch_step3": {"ua": "3. Результати", "en": "3. Results"},
+    "batch_m_objects": {"ua": "Об'єктів розраховано", "en": "Objects calculated"},
+    "batch_m_hours": {"ua": "Люд.-год/міс (разом)", "en": "Man-hours/month (total)"},
+    "batch_m_month": {"ua": "Разом за місяць", "en": "Total per month"},
+    "batch_m_year": {"ua": "Разом за рік", "en": "Total per year"},
+    "batch_has_errors": {"ua": "{n} рядків не розраховано — причину видно в колонці «Статус / помилка». "
+                                "Виправте їх у файлі й завантажте знову.",
+                         "en": "{n} rows were not calculated — see the 'Status / error' column. "
+                               "Fix them in the file and upload again."},
+    "batch_result_btn": {"ua": "⬇️ Завантажити результати (Excel)", "en": "⬇️ Download results (Excel)"},
+    "batch_step4": {"ua": "4. Меморандуми по об'єктах", "en": "4. Per-object memorandums"},
+    "batch_memo_caption": {"ua": "Меморандум містить індивідуальні цифри обраного об'єкта і формується тим самим "
+                                 "модулем, що й у Mode 4.",
+                           "en": "The memorandum contains the selected object's own figures and is produced by the "
+                                 "same module as in Mode 4."},
+    "batch_memo_select": {"ua": "Об'єкт", "en": "Object"},
+    "batch_memo_btn": {"ua": "📄 Меморандум DOCX", "en": "📄 Memo DOCX"},
+    "batch_zip_prepare": {"ua": "🗂 Підготувати меморандуми по всіх об'єктах ({n}) одним архівом",
+                          "en": "🗂 Prepare memorandums for all objects ({n}) as one archive"},
+    "batch_zip_spinner": {"ua": "Формую меморандуми…", "en": "Generating memorandums…"},
+    "batch_zip_btn": {"ua": "⬇️ Завантажити всі меморандуми ({n}, ZIP)", "en": "⬇️ Download all memorandums ({n}, ZIP)"},
+    "batch_model_note": {"ua": "Фінансові параметри (ставка, транспорт, адмінвитрати, націнка) — ті самі, що в Mode 4; "
+                               "вони наведені на аркуші «Параметри моделі» у файлі результатів.",
+                         "en": "Financial parameters (rate, transport, admin, markup) are the same as in Mode 4 "
+                               "and are listed on the 'Model parameters' sheet of the results file."},
     "mnt_header": {
         "ua": "🔧 Розрахунок вартості ТО",
         "en": "🔧 Maintenance cost calculator",

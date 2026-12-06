@@ -307,22 +307,22 @@ def render_mode4_tab(result, state, catalog, display_name_func):
         with col_a:
             sa_area = st.number_input(
                 t("obj_area"),
-                min_value=10.0, max_value=200000.0, value=9000.0, step=100.0,
+                min_value=10.0, max_value=200000.0, value=1000.0, step=100.0,
                 key="sa_area",
             )
             sa_distance = st.number_input(
                 t("mnt_distance"),
-                min_value=0.0, max_value=500.0, value=1.0, step=1.0,
+                min_value=0.0, max_value=500.0, value=0.0, step=1.0,
                 key="sa_distance",
             )
             sa_n_damages = st.number_input(
                 t("mnt_n_damages"),
-                min_value=0.0, max_value=10.0, value=0.5, step=0.1,
+                min_value=0.0, max_value=10.0, value=0.0, step=0.1,
                 key="sa_damages",
             )
             sa_n_false = st.number_input(
                 "False alarms / mo" if get_lang() == "en" else "Хибних/міс",
-                min_value=0.0, max_value=20.0, value=2.0, step=0.5,
+                min_value=0.0, max_value=20.0, value=0.0, step=0.5,
                 key="sa_false",
             )
         with col_b:
@@ -331,7 +331,7 @@ def render_mode4_tab(result, state, catalog, display_name_func):
                 t("mnt_has_monitoring"), value=False, key="sa_monitoring"
             )
             sa_extinguish = st.checkbox(
-                t("mnt_has_extinguish"), value=True, key="sa_extinguish"
+                t("mnt_has_extinguish"), value=False, key="sa_extinguish"
             )
             sa_smoke = st.checkbox(t("mnt_has_smoke_vent"), value=False, key="sa_smoke")
             sa_valves = st.checkbox(t("mnt_has_valves"), value=False, key="sa_valves")
