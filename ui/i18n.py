@@ -339,9 +339,21 @@ TRANSLATIONS = {
     },
     
     # ── Row labels in tables ──
+    "mnt_row_t_panels": {
+        "ua": "База: ТО ППКП (1 умовний на 1000 м² × 0,5 год)",
+        "en": "Base: control panels (1 per 1000 m² × 0.5 h)",
+    },
+    "mnt_row_t_aps": {
+        "ua": "База: ТО АПС (1,5 год + 1,0 год на кожні наступні 1000 м²)",
+        "en": "Base: fire detection (1.5 h + 1.0 h per each next 1000 m²)",
+    },
     "mnt_row_t_planned": {
-        "ua": "Планове ТО (з урахуванням складності)",
-        "en": "Planned maintenance (with complexity factor)",
+        "ua": "Планове ТО = база × K складності",
+        "en": "Planned maintenance = base × complexity K",
+    },
+    "mnt_visits_fmt": {
+        "ua": "{n} візит/міс × (2 × відстань / 50 км/год)",
+        "en": "{n} visit/month × (2 × distance / 50 km/h)",
     },
     "mnt_row_t_travel_planned": {
         "ua": "Дорога на планові візити",

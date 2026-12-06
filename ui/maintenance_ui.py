@@ -83,13 +83,25 @@ def render_breakdown_tables(result, lang: str = "ua"):
     st.markdown(f"#### {t('mnt_time_table_header')}")
     time_rows = [
         {
+            t("mnt_col_item"): t("mnt_row_t_panels"),
+            t("mnt_col_formula"): f"{b.get('n_panels', 0)} × 0.5",
+            t("mnt_col_hours"): f"{b.get('t_panels', 0):.2f}",
+        },
+        {
+            t("mnt_col_item"): t("mnt_row_t_aps"),
+            t("mnt_col_formula"): (
+                f"1.5 + 1.0 × {max(b.get('n_panels', 1) - 1, 0)}"
+            ),
+            t("mnt_col_hours"): f"{b.get('t_aps', 0):.2f}",
+        },
+        {
             t("mnt_col_item"): t("mnt_row_t_planned"),
-            t("mnt_col_formula"): f"K = {b['complexity_k']}",
+            t("mnt_col_formula"): f"({b.get('t_panels', 0):.2f} + {b.get('t_aps', 0):.2f}) × {b['complexity_k']}",
             t("mnt_col_hours"): f"{b['t_planned']:.2f}",
         },
         {
             t("mnt_col_item"): t("mnt_row_t_travel_planned"),
-            t("mnt_col_formula"): f"{p.get('n_planned_visits', 2)} визитів",
+            t("mnt_col_formula"): t("mnt_visits_fmt").format(n=p.get('n_planned_visits', 1)),
             t("mnt_col_hours"): f"{b['t_travel_planned']:.2f}",
         },
         {
@@ -103,9 +115,9 @@ def render_breakdown_tables(result, lang: str = "ua"):
             t("mnt_col_hours"): f"{b['t_damages']:.2f}",
         },
         {
-            t("mnt_col_item"): f"**{t('mnt_row_t_total')}**",
+            t("mnt_col_item"): f"{t('mnt_row_t_total')}",
             t("mnt_col_formula"): "",
-            t("mnt_col_hours"): f"**{b['t_total']:.2f}**",
+            t("mnt_col_hours"): f"{b['t_total']:.2f}",
         },
     ]
     st.dataframe(pd.DataFrame(time_rows), hide_index=True, use_container_width=True)
@@ -134,9 +146,9 @@ def render_breakdown_tables(result, lang: str = "ua"):
             t("mnt_col_uah"): f"{b['cost_admin']:,.2f}",
         },
         {
-            t("mnt_col_item"): f"**{t('mnt_row_cost_own_total')}**",
+            t("mnt_col_item"): f"{t('mnt_row_cost_own_total')}",
             t("mnt_col_formula"): "",
-            t("mnt_col_uah"): f"**{b['cost_own_total']:,.2f}**",
+            t("mnt_col_uah"): f"{b['cost_own_total']:,.2f}",
         },
     ]
     st.dataframe(pd.DataFrame(cost_rows), hide_index=True, use_container_width=True)
@@ -157,9 +169,9 @@ def render_breakdown_tables(result, lang: str = "ua"):
             t("mnt_col_uah"): f"{b['subcontract_pass_through']:,.2f}",
         })
     price_rows.append({
-        t("mnt_col_item"): f"**{t('mnt_row_calculated')}**",
+        t("mnt_col_item"): f"{t('mnt_row_calculated')}",
         t("mnt_col_formula"): "",
-        t("mnt_col_uah"): f"**{b['price_calculated_total']:,.2f}**",
+        t("mnt_col_uah"): f"{b['price_calculated_total']:,.2f}",
     })
     
     if b["discount_uah"] > 0:
@@ -170,9 +182,9 @@ def render_breakdown_tables(result, lang: str = "ua"):
         })
     
     price_rows.append({
-        t("mnt_col_item"): f"**{t('mnt_row_final')}**",
+        t("mnt_col_item"): f"{t('mnt_row_final')}",
         t("mnt_col_formula"): "",
-        t("mnt_col_uah"): f"**{b['price_final_month']:,.2f}**",
+        t("mnt_col_uah"): f"{b['price_final_month']:,.2f}",
     })
     
     st.dataframe(pd.DataFrame(price_rows), hide_index=True, use_container_width=True)
