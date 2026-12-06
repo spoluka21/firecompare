@@ -4,6 +4,7 @@ ENGINE: Maintenance Memorandum DOCX Exporter
 Експортує MaintenanceResult у DOCX-меморандум.
 Підтримка UA/EN через параметр language.
 """
+from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
@@ -56,6 +57,8 @@ L10N = {
         "subcontract": "Пультове спостереження",
         "subcontract_yes": "виконує підрядна організація",
         "manufacturer": "Виробник системи",
+        "object_name": "Об'єкт",
+        "object_note": "Адреса / примітка",
         # Section 2
         "indicator": "Показник",
         "basis": "Підстава",
@@ -165,6 +168,8 @@ L10N = {
         "subcontract": "Monitoring service",
         "subcontract_yes": "performed by subcontractor",
         "manufacturer": "System manufacturer",
+        "object_name": "Object",
+        "object_note": "Address / note",
         # Section 2
         "indicator": "Indicator",
         "basis": "Basis",
@@ -354,6 +359,8 @@ def export_maintenance_memo_to_docx(
     result: MaintenanceResult,
     output_path: str,
     language: str = "ua",
+    object_name: str | None = None,
+    object_note: str | None = None,
 ) -> str:
     """
     Експортує меморандум розрахунку ТО у DOCX.
@@ -362,6 +369,8 @@ def export_maintenance_memo_to_docx(
         result: результат calculate_maintenance()
         output_path: куди зберегти
         language: "ua" або "en"
+        object_name: назва об'єкта (Mode 5 — меморандум по об'єкту з бази)
+        object_note: адреса / примітка до об'єкта
     
     Returns:
         шлях до створеного файлу
@@ -399,7 +408,7 @@ def export_maintenance_memo_to_docx(
     # Subtitle
     _add_para(
         doc,
-        L(language, "generated", ver="0.5.0", date=datetime.now().strftime("%Y-%m-%d %H:%M")),
+        L(language, "generated", ver="0.10", date=datetime.now().strftime("%Y-%m-%d %H:%M")),
         italic=True, color=TEXT_GRAY, align=WD_ALIGN_PARAGRAPH.CENTER, size=10,
     )
     doc.add_paragraph()
@@ -407,7 +416,12 @@ def export_maintenance_memo_to_docx(
     # ═══ SECTION 1: Object data ═══
     _add_heading(doc, L(language, "section_1"), level=2)
     
-    s1_rows = [
+    s1_rows = []
+    if object_name:
+        s1_rows.append([L(language, "object_name"), object_name])
+    if object_note:
+        s1_rows.append([L(language, "object_note"), object_note])
+    s1_rows += [
         [L(language, "area"), f"{params.object_area_m2:,.0f} m²"],
         [L(language, "composition"), composition.composition_label(lang=language)],
         [L(language, "distance"), f"{params.distance_km} km"],
@@ -503,7 +517,7 @@ def export_maintenance_memo_to_docx(
          f"{params.n_planned_visits} × 2 × {params.distance_km} / 50",
          f"{bd.t_travel_planned:.2f}"],
         [L(language, "t_false_alarms"),
-         f"× (1.5 + {one_trip_h:.2f})",
+         f"{max(bd.n_visits_total - params.n_planned_visits - params.n_damages_month, 0):g} × (1.5 + {one_trip_h:.2f})",
          f"{bd.t_false_alarms:.2f}"],
         [L(language, "t_damages"),
          f"{params.n_damages_month} × (3.0 + {one_trip_h:.2f})",
