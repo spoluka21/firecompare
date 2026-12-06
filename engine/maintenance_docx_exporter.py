@@ -64,7 +64,9 @@ L10N = {
         "n_false": "Прогнозована к-ть хибних спрацювань",
         "n_damages": "Прогнозована к-ть пошкоджень",
         "n_visits": "Кількість планових візитів",
-        "auto_from_area": "auto для площі",
+        "auto_from_area": "ППКП + АПС для площі",
+        "base_formula": "{n} ППКП × 0,5 + АПС (1,5 + 1,0 × {extra}) = {tp:.1f} + {ta:.1f}",
+        "normative": "за нормативами",
         "from_composition": "за складом системи",
         "from_mfr_level": "за рівнем виробника",
         "typical": "типове значення",
@@ -88,7 +90,9 @@ L10N = {
         "time_item": "Стаття витрат часу",
         "time_formula_col": "Формула / Обчислення",
         "hours": "Год",
-        "t_planned": "Планове ТО (з урахуванням складності)",
+        "t_planned": "Планове ТО = база × K складності",
+        "t_panels": "База: ТО ППКП (1 умовний на 1000 м² × 0,5 год)",
+        "t_aps": "База: ТО АПС (1,5 год + 1,0 год на кожні наступні 1000 м²)",
         "t_travel": "Дорога на планові візити",
         "t_false_alarms": "Реагування на хибні (з дорогою)",
         "t_damages": "Усунення пошкоджень (з дорогою)",
@@ -169,7 +173,9 @@ L10N = {
         "n_false": "Projected false alarms",
         "n_damages": "Projected damages",
         "n_visits": "Planned visits",
-        "auto_from_area": "auto for area",
+        "auto_from_area": "panels + detection for area",
+        "base_formula": "{n} panels × 0.5 + detection (1.5 + 1.0 × {extra}) = {tp:.1f} + {ta:.1f}",
+        "normative": "per regulations",
         "from_composition": "by system composition",
         "from_mfr_level": "by manufacturer level",
         "typical": "typical value",
@@ -193,7 +199,9 @@ L10N = {
         "time_item": "Time cost item",
         "time_formula_col": "Formula / Calculation",
         "hours": "Hours",
-        "t_planned": "Planned maintenance (with complexity factor)",
+        "t_planned": "Planned maintenance = base × complexity K",
+        "t_panels": "Base: control panels (1 per 1000 m² × 0.5 h)",
+        "t_aps": "Base: fire detection (1.5 h + 1.0 h per each next 1000 m²)",
         "t_travel": "Travel for planned visits",
         "t_false_alarms": "Response to false alarms (with travel)",
         "t_damages": "Damage repair (with travel)",
@@ -419,13 +427,15 @@ def export_maintenance_memo_to_docx(
     _add_heading(doc, L(language, "section_2"), level=2)
     
     base_hours_basis = (
-        f"{L(language, 'auto_from_area')} {params.object_area_m2:,.0f} m²"
+        f"{L(language, 'auto_from_area')} {params.object_area_m2:,.0f} m²: "
+        + L(language, "base_formula").format(
+            n=bd.n_panels, extra=max(bd.n_panels - 1, 0), tp=bd.t_panels, ta=bd.t_aps)
         if params.base_planned_hours is None
         else "manual"
     )
     
     s2_rows = [
-        [L(language, "base_time"), f"{bd.t_planned / bd.complexity_k:.1f} h{L(language, 'month_per')}", base_hours_basis],
+        [L(language, "base_time"), f"{bd.t_base:.1f} h{L(language, 'month_per')}", base_hours_basis],
         [L(language, "complexity_k"), f"{bd.complexity_k:.2f}", L(language, "from_composition")],
         [L(language, "n_false"), 
          f"{params.n_false_alarms_month or 'auto'}{L(language, 'month_per')}",
@@ -433,7 +443,7 @@ def export_maintenance_memo_to_docx(
         [L(language, "n_damages"), f"{params.n_damages_month}{L(language, 'month_per')}",
          L(language, "typical")],
         [L(language, "n_visits"), f"{params.n_planned_visits}{L(language, 'month_per')}",
-         L(language, "optimal")],
+         L(language, "normative")],
     ]
     _add_table(
         doc,
@@ -480,8 +490,14 @@ def export_maintenance_memo_to_docx(
     
     one_trip_h = 2 * params.distance_km / 50
     s4_rows = [
+        [L(language, "t_panels"),
+         f"{bd.n_panels} × 0.5",
+         f"{bd.t_panels:.2f}"],
+        [L(language, "t_aps"),
+         f"1.5 + 1.0 × {max(bd.n_panels - 1, 0)}",
+         f"{bd.t_aps:.2f}"],
         [L(language, "t_planned"), 
-         f"× {bd.complexity_k:.2f}",
+         f"({bd.t_panels:.2f} + {bd.t_aps:.2f}) × {bd.complexity_k:.2f}",
          f"{bd.t_planned:.2f}"],
         [L(language, "t_travel"),
          f"{params.n_planned_visits} × 2 × {params.distance_km} / 50",
@@ -499,7 +515,7 @@ def export_maintenance_memo_to_docx(
         headers=[L(language, "time_item"), L(language, "time_formula_col"), L(language, "hours")],
         rows=s4_rows,
         col_widths=[7, 6, 3],
-        highlight_rows={4: BG_HIGHLIGHT},
+        highlight_rows={6: BG_HIGHLIGHT},
     )
     doc.add_paragraph()
     

@@ -18,7 +18,15 @@ ENGINE: Maintenance Calculator (Калькулятор ТО СПЗ)
         ФОП = T_total × Ставка_год
         T_total = T_планове × K + T_дорога + T_хибні + T_пошкодження
         Markup = 0.60 (60%)
+
+Базовий час планового ТО (v0.9):
+    N_1000 = ⌈S / 1000⌉           — кількість повних/неповних 1000 м² (мін. 1)
+    ТО ППКП = 0.5 год × N_ППКП,    N_ППКП = N_1000 (1 умовний ППКП на 1000 м²)
+    ТО АПС  = 1.5 год + 1.0 год × (N_1000 − 1)
+    T_база  = ТО ППКП + ТО АПС     (мінімум 2.0 год: 1 ППКП + АПС до 1000 м²)
+    Планових візитів — 1 на місяць.
 """
+import math
 from enum import Enum
 from typing import Optional
 
@@ -45,21 +53,33 @@ DEFAULT_TRAVEL_SPEED = 50  # км/год
 DEFAULT_TIME_PER_FALSE_ALARM = 1.5  # год на місці
 DEFAULT_TIME_PER_DAMAGE = 3.0  # год на місці
 
-# Базовий час ТО за площу (люд.-год/міс)
+# Базовий час ТО за площу (люд.-год/міс) — v0.9
+AREA_PER_UNIT_M2 = 1000.0       # 1 умовний ППКП і 1 крок АПС на кожні 1000 м²
+T_PER_PANEL_H = 0.5             # ТО одного умовного ППКП
+T_APS_BASE_H = 1.5              # ТО АПС для перших 1000 м²
+T_APS_PER_EXTRA_UNIT_H = 1.0    # ТО АПС на кожні наступні повні/неповні 1000 м²
+T_BASE_MIN_H = T_PER_PANEL_H + T_APS_BASE_H  # мінімум 2.0 год
+DEFAULT_PLANNED_VISITS = 1      # планових візитів на місяць (за нормативами)
+
+
+def _area_units(area_m2: float) -> int:
+    """Кількість повних чи неповних 1000 м² (мінімум 1)"""
+    return max(1, math.ceil(area_m2 / AREA_PER_UNIT_M2 - 1e-9))
+
+
+def _base_time_components(area_m2: float) -> dict:
+    """Складові базового часу планового ТО: ППКП + АПС"""
+    units = _area_units(area_m2)
+    n_panels = units
+    t_panels = n_panels * T_PER_PANEL_H
+    t_aps = T_APS_BASE_H + T_APS_PER_EXTRA_UNIT_H * (units - 1)
+    t_base = max(T_BASE_MIN_H, t_panels + t_aps)
+    return {"n_panels": n_panels, "t_panels": t_panels, "t_aps": t_aps, "t_base": t_base}
+
+
 def _base_time_for_area(area_m2: float) -> float:
     """Базовий час планового ТО залежно від площі об'єкта"""
-    if area_m2 <= 500:
-        return 4.0
-    elif area_m2 <= 2000:
-        return 6.0
-    elif area_m2 <= 5000:
-        return 10.0
-    elif area_m2 <= 10000:
-        return 16.0
-    elif area_m2 <= 20000:
-        return 22.0
-    else:
-        return 28.0
+    return _base_time_components(area_m2)["t_base"]
 
 
 # Коефіцієнти складності за компонентами системи
@@ -159,7 +179,7 @@ class MaintenanceParams(BaseModel):
         default=None, ge=0,
         description="Базовий час планового ТО на місяць (None = auto з площі)"
     )
-    n_planned_visits: int = Field(default=2, ge=1, le=8, description="Планових візитів/міс")
+    n_planned_visits: int = Field(default=DEFAULT_PLANNED_VISITS, ge=1, le=8, description="Планових візитів/міс")
     
     # Фінансові параметри
     salary_uah: float = Field(default=DEFAULT_SALARY_UAH, ge=0)
@@ -178,6 +198,10 @@ class MaintenanceParams(BaseModel):
 class MaintenanceCostBreakdown(BaseModel):
     """Розклад вартості"""
     # Час
+    t_base: float = 0.0  # базовий час (ППКП + АПС) до K
+    n_panels: int = 0  # умовних ППКП
+    t_panels: float = 0.0  # ТО ППКП
+    t_aps: float = 0.0  # ТО АПС
     t_planned: float  # планове ТО з K
     t_travel_planned: float  # дорога планових візитів
     t_false_alarms: float  # хибні з дорогою
@@ -244,13 +268,15 @@ def calculate_maintenance(
     # ─── 1. Час робіт ───
     
     # Базовий час планового ТО
+    comp = _base_time_components(params.object_area_m2)
     if params.base_planned_hours is not None:
         t_base = params.base_planned_hours
     else:
-        t_base = _base_time_for_area(params.object_area_m2)
+        t_base = comp["t_base"]
         notes.append(
-            f"Базовий час {t_base:.1f} год обрано auto для площі "
-            f"{params.object_area_m2:,.0f} м²"
+            f"Базовий час {t_base:.1f} год для площі {params.object_area_m2:,.0f} м²: "
+            f"ТО ППКП {comp['n_panels']} × {T_PER_PANEL_H} = {comp['t_panels']:.1f} год + "
+            f"ТО АПС {comp['t_aps']:.1f} год"
         )
     
     # Модифікатор від виробника
@@ -321,6 +347,10 @@ def calculate_maintenance(
     price_final_year = price_final_month * 12
     
     breakdown = MaintenanceCostBreakdown(
+        t_base=round(t_base, 2),
+        n_panels=comp["n_panels"],
+        t_panels=round(comp["t_panels"], 2),
+        t_aps=round(comp["t_aps"], 2),
         t_planned=round(t_planned, 2),
         t_travel_planned=round(t_travel_planned, 2),
         t_false_alarms=round(t_false, 2),
